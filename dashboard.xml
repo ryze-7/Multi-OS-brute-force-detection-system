@@ -1,0 +1,264 @@
+{
+    "title": "Multi-OS Brute Force Detection",
+    "description": "Detects brute force attacks across Linux SSH and Windows RDP. Shows failed login attempts grouped by target device and time window.",
+    "inputs": {
+        "input_global_trp": {
+            "options": {
+                "defaultValue": "-24h@h,now",
+                "token": "global_time"
+            },
+            "title": "Global Time Range",
+            "type": "input.timerange"
+        }
+    },
+    "defaults": {
+        "dataSources": {
+            "ds.search": {
+                "options": {
+                    "queryParameters": {
+                        "earliest": "$global_time.earliest$",
+                        "latest": "$global_time.latest$"
+                    }
+                }
+            },
+            "ds.spl2": {
+                "options": {
+                    "queryParameters": {
+                        "earliest": "$global_time.earliest$",
+                        "latest": "$global_time.latest$"
+                    }
+                }
+            }
+        },
+        "visualizations": {
+            "global": {
+                "showProgressBar": true
+            }
+        }
+    },
+    "visualizations": {
+        "viz_CbBvlmlP": {
+            "containerOptions": {
+                "title": {
+                    "color": "#000000"
+                }
+            },
+            "dataSources": {
+                "primary": "ds_vNbl5UEm"
+            },
+            "options": {
+                "tableFormat": {
+                    "align": "left",
+                    "headerAlign": "left"
+                }
+            },
+            "showLastUpdated": false,
+            "showProgressBar": true,
+            "title": "Brute Force Events by Device",
+            "type": "splunk.table"
+        },
+        "viz_Ew82CDzU": {
+            "containerOptions": {},
+            "context": {},
+            "dataSources": {
+                "primary": "ds_OOrCHhPe"
+            },
+            "options": {},
+            "showLastUpdated": false,
+            "showProgressBar": true,
+            "title": "Top Attacked Devices",
+            "type": "splunk.bar"
+        },
+        "viz_FmBeQFFR": {
+            "containerOptions": {},
+            "context": {},
+            "dataSources": {
+                "primary": "ds_MrNrAQQk"
+            },
+            "options": {},
+            "showLastUpdated": false,
+            "showProgressBar": true,
+            "title": "Attack Timeline by Device",
+            "type": "splunk.area"
+        },
+        "viz_Jiw28U1r": {
+            "containerOptions": {},
+            "context": {},
+            "dataSources": {
+                "fieldsummary": "ds_jBAlIHPN",
+                "primary": "ds_ovOsnau0"
+            },
+            "eventHandlers": [
+                {
+                    "options": {
+                        "newTab": false,
+                        "type": "auto"
+                    },
+                    "type": "drilldown.linkToSearch"
+                }
+            ],
+            "options": {},
+            "showLastUpdated": false,
+            "showProgressBar": true,
+            "title": "Current Active Attacks",
+            "type": "splunk.table"
+        },
+        "viz_nuGnqvvh": {
+            "containerOptions": {},
+            "context": {},
+            "dataSources": {
+                "primary": "ds_ingDUf3N"
+            },
+            "options": {},
+            "showLastUpdated": false,
+            "showProgressBar": true,
+            "title": "Total Failed Attempts",
+            "type": "splunk.table"
+        }
+    },
+    "dataSources": {
+        "ds_MrNrAQQk": {
+            "name": "Attack Timeline by Device search",
+            "options": {
+                "query": "(index=main source=\"/var/log/auth.log\" status=Failed) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625)\n| timechart count by host",
+                "queryParameters": {
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_OOrCHhPe": {
+            "name": "Table search",
+            "options": {
+                "query": "(index=main status=\"Failed\") OR (index=\"wineventlog\" EventCode=4625)\n| stats count by host\n| sort - count",
+                "queryParameters": {
+                    "earliest": "-7d@h",
+                    "latest": "now",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_ingDUf3N": {
+            "name": "Total Failed Attempts search",
+            "options": {
+                "query": "(index=main source=\"/var/log/auth.log\" status=Failed) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625)\n| stats count",
+                "queryParameters": {
+                    "earliest": "-24h@h",
+                    "latest": "now",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_jBAlIHPN": {
+            "name": "Current Active Attacks 2 search",
+            "options": {
+                "extend": "ds_ovOsnau0",
+                "query": "| fieldsummary maxvals=10"
+            },
+            "type": "ds.chain"
+        },
+        "ds_ovOsnau0": {
+            "name": "Current Active Attacks 1 search",
+            "options": {
+                "query": "(index=main source=\"/var/log/auth.log\" status=Failed earliest=-5m latest=now) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625 earliest=-5 latest=now)\n| bucket _time span=5m",
+                "queryParameters": {
+                    "earliest": "-24h@h",
+                    "latest": "now",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_vNbl5UEm": {
+            "name": "Brute Force Events by Device - Table search",
+            "options": {
+                "query": "(index=\"wineventlog\" EventCode=4625) OR (index=\"main\" status=Failed)\n| bucket _time span=1min\n| stats count by _time, host\n| where count>=5\n| rename host as \"PC Targeted\", count as \"Failed Attempts\"\n|  sort - _time",
+                "queryParameters": {
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        }
+    },
+    "layout": {
+        "globalInputs": [
+            "input_global_trp"
+        ],
+        "layoutDefinitions": {
+            "layout_1": {
+                "options": {
+                    "height": 960,
+                    "width": 1440
+                },
+                "structure": [
+                    {
+                        "item": "viz_CbBvlmlP",
+                        "position": {
+                            "h": 272,
+                            "w": 1439,
+                            "x": 0,
+                            "y": 0
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_FmBeQFFR",
+                        "position": {
+                            "h": 538,
+                            "w": 719,
+                            "x": 0,
+                            "y": 272
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_Ew82CDzU",
+                        "position": {
+                            "h": 407,
+                            "w": 720,
+                            "x": 719,
+                            "y": 272
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_nuGnqvvh",
+                        "position": {
+                            "h": 131,
+                            "w": 720,
+                            "x": 719,
+                            "y": 679
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_Jiw28U1r",
+                        "position": {
+                            "h": 300,
+                            "w": 1440,
+                            "x": 0,
+                            "y": 810
+                        },
+                        "type": "block"
+                    }
+                ],
+                "type": "grid"
+            }
+        },
+        "options": {},
+        "tabs": {
+            "items": [
+                {
+                    "label": "New tab",
+                    "layoutId": "layout_1"
+                }
+            ]
+        }
+    },
+    "applicationProperties": {
+        "hideEdit": false,
+        "hideExport": false
+    }
+}

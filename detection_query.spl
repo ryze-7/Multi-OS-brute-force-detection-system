@@ -1,0 +1,29 @@
+# Multi-OS Brute Force Detection Query
+
+# Combined Linux SSH + Windows RDP
+(index="wineventlog" EventCode=4625) OR (index="main" status=Failed)
+| bucket _time span=1min
+| stats count by _time, host
+| where count>=5
+| rename host as "PC Targeted", count as "Failed Attempts"
+| sort - _time
+
+#Attack Timeline by Device
+(index=main source="/var/log/auth.log" status=Failed) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625)
+| timechart count by host
+
+#Top Attacked Devices
+(index=main status="Failed") OR (index="wineventlog" EventCode=4625)
+| stats count by host
+| sort - count
+
+#Total Failed Attempts
+(index=main source="/var/log/auth.log" status=Failed) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625)
+| stats count
+
+#Current Active Attacks
+(index=main source="/var/log/auth.log" status=Failed earliest=-5m latest=now) OR (index=wineventlog sourcetype=WinEventLog:Security EventCode=4625 earliest=-5 latest=now)
+| bucket _time span=5m
+
+#Confirm Successful Attempt
+(index=main source="/var/log/auth.log" status=Accepted earliest=-5m latest=now)
